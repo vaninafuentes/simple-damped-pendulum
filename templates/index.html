@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación del Péndulo - TFI Física</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Simulación del Péndulo</h1>
+            <p>TFI Física - Ingeniería en Informática</p>
+            <p class="subtitle">Resolución numérica con Runge-Kutta 4° orden | Comparación numérica vs analítica</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- Panel de controles -->
+            <div class="panel controls-panel">
+                <h2>Parámetros de Simulación</h2>
+                
+                <!-- Selección del tipo de péndulo -->
+                <div class="control-group">
+                    <label>Tipo de Péndulo:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="tipo" value="simple" checked>
+                            Simple
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="tipo" value="amortiguado">
+                            Amortiguado
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="longitud">Longitud (m):</label>
+                    <input type="number" id="longitud" min="0.1" max="5" step="0.1" value="1" required>
+                </div>
+
+                <div class="control-group">
+                    <label for="masa">Masa (kg):</label>
+                    <input type="number" id="masa" min="0.1" max="10" step="0.1" value="1" required>
+                </div>
+
+                <div class="control-group">
+                    <label for="gravedad">Gravedad (m/s²):</label>
+                    <input type="number" id="gravedad" min="0.1" max="20" step="0.1" value="9.81" required>
+                </div>
+
+                <div class="control-group" id="grupo-amortiguamiento" style="display: none;">
+                    <label for="amortiguamiento">Coeficiente de Amortiguamiento:</label>
+                    <input type="number" id="amortiguamiento" min="0" max="2" step="0.01" value="0.1" required>
+                </div>
+
+                <div class="control-group">
+                    <label for="angulo_inicial">Ángulo Inicial (grados):</label>
+                    <input type="number" id="angulo_inicial" min="-90" max="90" step="1" value="30" required>
+                </div>
+
+                <div class="control-group">
+                    <label for="duracion">Duración de Simulación (s):</label>
+                    <input type="number" id="duracion" min="1" max="60" step="1" value="10" required>
+                </div>
+
+                <div class="button-group">
+                    <button id="btn-simular" class="btn-primary">Ejecutar Simulación</button>
+                    <button id="btn-reset" class="btn-secondary">Reiniciar</button>
+                </div>
+
+                <div id="status" class="status"></div>
+            </div>
+
+            <!-- Visualización del péndulo -->
+            <div class="panel visualization-panel">
+                <h2>Visualización</h2>
+                <canvas id="canvas-pendulo" width="500" height="500"></canvas>
+                <div class="info-pendulo">
+                    <p>Ángulo: <span id="info-angulo">0.00</span> grados</p>
+                    <p>Velocidad Angular: <span id="info-velocidad">0.00</span> rad/s</p>
+                    <p>Energía Total: <span id="info-energia">0.00</span> J</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="graphs-container">
+            <div class="graph-item">
+                <h3>Ángulo vs Tiempo</h3>
+                <div id="graph-angulo"></div>
+                <div class="explanation">
+                    <p><strong>Qué muestra:</strong> La evolución del ángulo del péndulo a lo largo del tiempo.</p>
+                    <p><strong>Línea Azul:</strong> Solución numérica calculada con el método Runge-Kutta 4° orden (RK4). Es la más precisa para cualquier ángulo.</p>
+                    <p><strong>Línea Roja Punteada:</strong> Solución analítica válida solo para ángulos pequeños (≤15°). Muestra la aproximación teórica.</p>
+                    <p><strong>Interpretación:</strong> En modo simple, el péndulo oscila periódicamente. En modo amortiguado, las oscilaciones disminuyen con el tiempo.</p>
+                </div>
+            </div>
+            <div class="graph-item">
+                <h3>Energía vs Tiempo</h3>
+                <div id="graph-energia"></div>
+                <div class="explanation">
+                    <p><strong>Qué muestra:</strong> Cómo se distribuye y conserva la energía durante la simulación.</p>
+                    <p><strong>Línea Roja (Ec):</strong> Energía cinética = ½m(Lω)² - energía debida al movimiento (máxima cuando pasa por equilibrio).</p>
+                    <p><strong>Línea Verde (Ep):</strong> Energía potencial = mgL(1-cosθ) - energía debida a la altura (máxima en los extremos).</p>
+                    <p><strong>Línea Naranja (E total):</strong> Energía total = Ec + Ep. En modo simple es constante (conservación de energía). En modo amortiguado disminuye gradualmente.</p>
+                </div>
+            </div>
+            <div class="graph-item">
+                <h3>Velocidad Angular vs Tiempo</h3>
+                <div id="graph-velocidad"></div>
+                <div class="explanation">
+                    <p><strong>Qué muestra:</strong> La velocidad angular (ω) del péndulo en rad/s a través del tiempo.</p>
+                    <p><strong>Valores positivos:</strong> Rotación hacia la derecha (ángulo aumenta).</p>
+                    <p><strong>Valores negativos:</strong> Rotación hacia la izquierda (ángulo disminuye).</p>
+                    <p><strong>Interpretación:</strong> La velocidad es máxima en magnitud cuando pasa por el equilibrio (θ=0°). En modo amortiguado, las picos de velocidad disminuyen con el tiempo.</p>
+                </div>
+            </div>
+            <div class="graph-item">
+                <h3>Espacio de Fases</h3>
+                <div id="graph-fase"></div>
+                <div class="explanation">
+                    <p><strong>Qué muestra:</strong> La relación entre ángulo (rad) y velocidad angular. Cada punto representa un estado del sistema.</p>
+                    <p><strong>Forma en modo simple:</strong> Órbita cerrada (elipse) que representa movimiento periódico que se repite infinitamente.</p>
+                    <p><strong>Forma en modo amortiguado:</strong> Espiral que converge al origen (0,0), representando que el sistema pierde energía hasta detenerse.</p>
+                    <p><strong>Uso:</strong> Permite visualizar el comportamiento global del sistema y detectar atractores (puntos donde converge el sistema).</p>
+                </div>
+            </div>
+        </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

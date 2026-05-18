@@ -3,3 +3,6 @@ matplotlib
 scipy
 sympy
 pypdf
+flask
+flask-cors
+plotly
